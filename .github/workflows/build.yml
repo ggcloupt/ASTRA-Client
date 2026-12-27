@@ -26,7 +26,7 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Extract project and fix Gradle repositories
+      - name: Extract project, patch Auto Refill and fix Gradle repositories
         run: |
           unzip -q ASTRA-Client-0.2.0-source.zip -d project
           cd project/ASTRA-Client-0.2.0
@@ -39,13 +39,14 @@ jobs:
           }
           rootProject.name = 'ASTRA'
           EOF
+          python3 ../../.github/scripts/patch_refill.py
           gradle build --no-daemon
 
       - name: Upload mod JAR
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: ASTRA-Client-0.2.0
+          name: ASTRA-Client-0.2.1
           path: project/ASTRA-Client-0.2.0/build/libs/*.jar
           if-no-files-found: error
           retention-days: 30
