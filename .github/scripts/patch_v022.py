@@ -24,7 +24,7 @@ text = text.replace(
     '                    originalGamma = mc.options.gamma().get();\n'
     '                    gammaCaptured = true;\n'
     '                }\n'
-    '                mc.options.gamma().set(16.0);\n'
+    '                mc.options.gamma().set(1.0);\n'
     '            } else if (gammaCaptured) {\n'
     '                mc.options.gamma().set(originalGamma);\n'
     '                gammaCaptured = false;\n'
@@ -32,7 +32,7 @@ text = text.replace(
     '        }\n'
     '        if (mc.player == null || mc.level == null || mc.gameMode == null) return;\n'
 )
-if 'add("Gamma"' not in text or 'mc.options.gamma().set(16.0)' not in text:
+if 'add("Gamma"' not in text or 'mc.options.gamma().set(1.0)' not in text:
     raise SystemExit("Could not safely apply Gamma feature patch.")
 manager.write_text(text, encoding="utf-8")
 
@@ -125,7 +125,7 @@ public final class ClickGuiScreen extends Screen {
         g.fill(panelX, panelY + 35, panelX + PANEL_W, panelY + 36, 0xFF30263A);
 
         g.drawString(font, "ASTRA", panelX + 13, panelY + 13, PURPLE, false);
-        g.drawString(font, "0.2.2.3  /  CLIENT", panelX + 65, panelY + 13, GREY, false);
+        g.drawString(font, "0.2.2.4  /  CLIENT", panelX + 65, panelY + 13, GREY, false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + PANEL_W - 133,
                 panelY + 13, GREY, false);
 
@@ -257,5 +257,5 @@ public final class ClickGuiScreen extends Screen {
 ''', encoding="utf-8")
 
 props = Path("gradle.properties")
-p = props.read_text(encoding="utf-8").replace("mod_version=0.2.2.2", "mod_version=0.2.2.3")
+p = props.read_text(encoding="utf-8").replace("mod_version=0.2.2.2", "mod_version=0.2.2.4")
 props.write_text(p, encoding="utf-8")
