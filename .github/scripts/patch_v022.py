@@ -108,6 +108,12 @@ public final class ClickGuiScreen extends Screen {
         super(Component.literal("ASTRA"));
     }
 
+    // Explicitly suppress the vanilla screen background pass, which applies blur.
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // ASTRA draws its own opaque panel; do not blur the world behind it.
+    }
+
     @Override
     public boolean isPauseScreen() {
         return false;
@@ -125,7 +131,7 @@ public final class ClickGuiScreen extends Screen {
         g.fill(panelX, panelY + 35, panelX + PANEL_W, panelY + 36, 0xFF30263A);
 
         g.drawString(font, "ASTRA", panelX + 13, panelY + 13, PURPLE, false);
-        g.drawString(font, "0.2.2.4  /  CLIENT", panelX + 65, panelY + 13, GREY, false);
+        g.drawString(font, "0.2.2.5  /  CLIENT", panelX + 65, panelY + 13, GREY, false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + PANEL_W - 133,
                 panelY + 13, GREY, false);
 
@@ -257,5 +263,5 @@ public final class ClickGuiScreen extends Screen {
 ''', encoding="utf-8")
 
 props = Path("gradle.properties")
-p = props.read_text(encoding="utf-8").replace("mod_version=0.2.2.2", "mod_version=0.2.2.4")
+p = props.read_text(encoding="utf-8").replace("mod_version=0.2.2.2", "mod_version=0.2.2.5")
 props.write_text(p, encoding="utf-8")
