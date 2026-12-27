@@ -74,3 +74,188 @@ props = Path("gradle.properties")
 p = props.read_text(encoding="utf-8")
 p = p.replace("mod_version=0.2.0", "mod_version=0.2.2.2")
 props.write_text(p, encoding="utf-8")
+
+# Replace the old GUI entirely with a compact, flat vanilla-rendered interface.
+gui.write_text(r'''package dev.astra.client.gui;
+
+import dev.astra.client.module.Module;
+import dev.astra.client.module.ModuleCategory;
+import dev.astra.client.module.ModuleManager;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.List;
+
+public final class ClickGuiScreen extends Screen {
+    private static final int PURPLE = 0xFFB36CFF;
+    private static final int BG = 0xFF101016;
+    private static final int SIDE = 0xFF0A0A0F;
+    private static final int ROW = 0xFF191922;
+    private static final int ROW_ON = 0xFF261A32;
+    private static final int WHITE = 0xFFF4F0FA;
+    private static final int GREY = 0xFFAAA5B4;
+
+    private ModuleCategory selected = ModuleCategory.COMBAT;
+    private int panelX, panelY;
+    private static final int PANEL_W = 420;
+    private static final int PANEL_H = 292;
+    private boolean waitingForKey;
+    private Module bindingModule;
+
+    public ClickGuiScreen() {
+        super(Component.literal("ASTRA"));
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        panelX = (width - PANEL_W) / 2;
+        panelY = (height - PANEL_H) / 2;
+
+        // Flat, opaque surfaces only: no blur, gradients, glow, or scaled text.
+        g.fill(0, 0, width, height, 0x90000000);
+        g.fill(panelX, panelY, panelX + PANEL_W, panelY + PANEL_H, BG);
+        g.fill(panelX, panelY, panelX + PANEL_W, panelY + 2, PURPLE);
+        g.fill(panelX, panelY + 35, panelX + PANEL_W, panelY + 36, 0xFF30263A);
+
+        g.drawString(font, "ASTRA", panelX + 13, panelY + 13, PURPLE, false);
+        g.drawString(font, "0.2.2.3  /  CLIENT", panelX + 65, panelY + 13, GREY, false);
+        g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + PANEL_W - 133,
+                panelY + 13, GREY, false);
+
+        int sideX = panelX + 8;
+        int sideY = panelY + 44;
+        g.fill(sideX, sideY, sideX + 105, panelY + PANEL_H - 9, SIDE);
+
+        ModuleCategory[] categories = ModuleCategory.values();
+        for (int i = 0; i < categories.length; i++) {
+            ModuleCategory category = categories[i];
+            int y = sideY + i * 31;
+            boolean active = selected == category;
+            if (active) {
+                g.fill(sideX + 5, y, sideX + 99, y + 25, 0xFF2A1D36);
+                g.fill(sideX + 5, y, sideX + 7, y + 25, PURPLE);
+            }
+            g.drawString(font, category.displayName(), sideX + 13, y + 9,
+                    active ? WHITE : GREY, false);
+        }
+
+        int contentX = panelX + 126;
+        int contentRight = panelX + PANEL_W - 12;
+        int headingY = panelY + 48;
+        g.drawString(font, selected.displayName().toUpperCase(), contentX,
+                headingY, WHITE, false);
+        g.drawString(font, "MODULES  /  CLICK TO TOGGLE", contentX,
+                headingY + 14, GREY, false);
+
+        List<Module> modules = ModuleManager.byCategory(selected);
+        int rowY = headingY + 34;
+        for (int i = 0; i < modules.size(); i++) {
+            Module module = modules.get(i);
+            int y = rowY + i * 25;
+            if (y + 21 > panelY + PANEL_H - 28) break;
+
+            g.fill(contentX, y, contentRight, y + 21,
+                    module.enabled() ? ROW_ON : ROW);
+            g.drawString(font, module.name(), contentX + 8, y + 7,
+                    module.enabled() ? WHITE : GREY, false);
+
+            String bind;
+            if (waitingForKey && bindingModule == module) {
+                bind = "PRESS KEY";
+            } else if (module.keyCode() < 0) {
+                bind = "NONE";
+            } else {
+                String key = GLFW.glfwGetKeyName(module.keyCode(), 0);
+                bind = key == null ? "KEY " + module.keyCode() : key.toUpperCase();
+            }
+            g.drawString(font, bind, contentRight - 72, y + 7, PURPLE, false);
+            g.fill(contentRight - 12, y + 6, contentRight - 6, y + 15,
+                    module.enabled() ? PURPLE : 0xFF514B59);
+        }
+
+        if (waitingForKey) {
+            g.fill(panelX + 126, panelY + PANEL_H - 23,
+                    panelX + PANEL_W - 12, panelY + PANEL_H - 9, 0xFF2A1D36);
+            g.drawString(font, "PRESS A KEY  ·  ESC TO CANCEL",
+                    panelX + 132, panelY + PANEL_H - 19, WHITE, false);
+        } else {
+            g.drawString(font, "MODULES: " + ModuleManager.all().size(),
+                    contentX, panelY + PANEL_H - 19, GREY, false);
+        }
+        super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+
+        int sideX = panelX + 8;
+        int sideY = panelY + 44;
+        for (int i = 0; i < ModuleCategory.values().length; i++) {
+            int y = sideY + i * 31;
+            if (inside(mouseX, mouseY, sideX + 5, y, sideX + 99, y + 25)) {
+                selected = ModuleCategory.values()[i];
+                return true;
+            }
+        }
+
+        int contentX = panelX + 126;
+        int right = panelX + PANEL_W - 12;
+        int rowY = panelY + 48 + 34;
+        List<Module> modules = ModuleManager.byCategory(selected);
+        for (int i = 0; i < modules.size(); i++) {
+            Module module = modules.get(i);
+            int y = rowY + i * 25;
+            if (y + 21 > panelY + PANEL_H - 28) break;
+            if (inside(mouseX, mouseY, contentX, y, right - 82, y + 21)) {
+                module.toggle();
+                ModuleManager.saveConfig();
+                return true;
+            }
+            if (inside(mouseX, mouseY, right - 80, y, right, y + 21)) {
+                waitingForKey = true;
+                bindingModule = module;
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (waitingForKey && bindingModule != null) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                waitingForKey = false;
+                bindingModule = null;
+                return true;
+            }
+            bindingModule.setKeyCode(keyCode == GLFW.GLFW_KEY_BACKSPACE ? -1 : keyCode);
+            ModuleManager.saveConfig();
+            waitingForKey = false;
+            bindingModule = null;
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) {
+            onClose();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    private static boolean inside(double x, double y, int left, int top,
+                                  int right, int bottom) {
+        return x >= left && x <= right && y >= top && y <= bottom;
+    }
+}
+''', encoding="utf-8")
+
+props = Path("gradle.properties")
+p = props.read_text(encoding="utf-8").replace("mod_version=0.2.2.2", "mod_version=0.2.2.3")
+props.write_text(p, encoding="utf-8")
