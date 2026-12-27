@@ -97,13 +97,13 @@ if "private static boolean maceSwapActive;" not in m:
                   "    private static int maceOriginalSlot = -1;\n"
                   "    private static int maceSelectedSlot = -1;\n", 1)
 
-tick_anchor = '        if (mc.player == null || mc.level == null || mc.gameMode == null) return;\\n'
+tick_anchor = '        if (mc.player == null || mc.level == null || mc.gameMode == null) return;\n'
 if tick_anchor not in m:
     raise SystemExit("Could not find client tick insertion point for PvP helpers.")
 m = m.replace(tick_anchor, tick_anchor +
-              '        if (mc.screen == null && mc.player.containerMenu == mc.player.inventoryMenu) {\\n'
-              '            tryAutoWeaponSwitch(mc);\\n'
-              '        }\\n', 1)
+              '        if (mc.screen == null && mc.player.containerMenu == mc.player.inventoryMenu) {\n'
+              '            tryAutoWeaponSwitch(mc);\n'
+              '        }\n', 1)
 helper = r'''
     private static void tryAutoWeaponSwitch(Minecraft mc) {
         // Restore only after the fall ends, and only if the player has not manually
