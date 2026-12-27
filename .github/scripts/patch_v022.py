@@ -75,6 +75,81 @@ p = props.read_text(encoding="utf-8")
 p = p.replace("mod_version=0.2.0", "mod_version=0.2.2.2")
 props.write_text(p, encoding="utf-8")
 
+
+# First PvP tranche: automatic axe/mace selection against the visible crosshair target.
+manager = root / "module/ModuleManager.java"
+m = manager.read_text(encoding="utf-8")
+m = m.replace("import net.minecraft.client.Minecraft;\n",
+              "import net.minecraft.client.Minecraft;\n"
+              "import net.minecraft.network.chat.Component;\n"
+              "import net.minecraft.world.entity.LivingEntity;\n"
+              "import net.minecraft.world.phys.EntityHitResult;\n")
+anchor = '        if (mc.player == null || mc.level == null || mc.gameMode == null) return;\n'
+if anchor not in m:
+    raise SystemExit("Could not find client tick insertion point for PvP helpers.")
+m = m.replace(anchor, anchor +
+              '        if (mc.screen == null && mc.player.containerMenu == mc.player.inventoryMenu) {\\n'
+              '            tryAutoWeaponSwitch(mc);\\n'
+              '        }\\n', 1)
+helper = r'''
+    private static void tryAutoWeaponSwitch(Minecraft mc) {
+        boolean enabled = isEnabled("Auto Weapon Switch") || isEnabled("Shield Breaker");
+        if (!enabled || !(mc.hitResult instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)) return;
+
+        int wanted = -1;
+        if ((isEnabled("Shield Breaker") || isEnabled("Auto Weapon Switch"))
+                && target.isBlocking()) {
+            wanted = findHotbarItem(mc, Items.NETHERITE_AXE, Items.DIAMOND_AXE,
+                    Items.IRON_AXE, Items.STONE_AXE, Items.WOODEN_AXE);
+        } else if (isEnabled("Auto Weapon Switch") && mc.player.fallDistance > 1.5f) {
+            wanted = findHotbarItem(mc, Items.MACE);
+        }
+        if (wanted >= 0) mc.player.getInventory().selected = wanted;
+    }
+
+    private static int findHotbarItem(Minecraft mc, net.minecraft.world.item.Item... items) {
+        for (int slot = 0; slot < 9; slot++) {
+            ItemStack stack = mc.player.getInventory().getItem(slot);
+            for (net.minecraft.world.item.Item item : items) {
+                if (stack.is(item)) return slot;
+            }
+        }
+        return -1;
+    }
+
+    public static void notifyToggle(Module module) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.gui == null) return;
+        boolean notificationsEnabled = isEnabled("Notifications") || module.name().equals("Notifications");
+        if (!notificationsEnabled) return;
+        mc.gui.setOverlayMessage(Component.literal("[ASTRA] " + module.name()
+                + (module.enabled() ? " enabled" : " disabled")), false);
+    }
+'''
+if "private static void tryAutoWeaponSwitch" not in m:
+    insert_at = "    private static boolean tryAutoTotem(Minecraft mc) {"
+    if insert_at not in m: raise SystemExit("Could not find helper insertion anchor.")
+    m = m.replace(insert_at, helper + "\n" + insert_at, 1)
+manager.write_text(m, encoding="utf-8")
+
+# Make both menu toggles and existing keybind toggles emit the same status message.
+module_file = root / "module/Module.java"
+mod = module_file.read_text(encoding="utf-8")
+mod = mod.replace("package dev.astra.client.module;\n",
+                  "package dev.astra.client.module;\n\n"
+                  "import net.minecraft.client.Minecraft;\n")
+toggle_pattern = r"public\s+void\s+toggle\s*\(\s*\)\s*\{[^}]*\}"
+toggle_replacement = ("public void toggle() {\\n"
+                      "        this.enabled = !this.enabled;\\n"
+                      "        ModuleManager.notifyToggle(this);\\n"
+                      "    }")
+mod, count = re.subn(toggle_pattern, toggle_replacement, mod, count=1)
+if count != 1:
+    raise SystemExit("Could not safely patch Module.toggle() for notifications.")
+module_file.write_text(mod, encoding="utf-8")
+
+
 # Replace the old GUI entirely with a compact, flat vanilla-rendered interface.
 gui.write_text(r'''package dev.astra.client.gui;
 
@@ -131,7 +206,7 @@ public final class ClickGuiScreen extends Screen {
         g.fill(panelX, panelY + 35, panelX + PANEL_W, panelY + 36, 0xFF30263A);
 
         g.drawString(font, "ASTRA", panelX + 13, panelY + 13, PURPLE, false);
-        g.drawString(font, "0.2.2.5  /  CLIENT", panelX + 65, panelY + 13, GREY, false);
+        g.drawString(font, "0.2.3.0  /  CLIENT", panelX + 65, panelY + 13, GREY, false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + PANEL_W - 133,
                 panelY + 13, GREY, false);
 
@@ -263,5 +338,5 @@ public final class ClickGuiScreen extends Screen {
 ''', encoding="utf-8")
 
 props = Path("gradle.properties")
-p = props.read_text(encoding="utf-8").replace("mod_version=0.2.2.2", "mod_version=0.2.2.5")
+p = props.read_text(encoding="utf-8").replace("mod_version=0.2.2.2", "mod_version=0.2.3.0")
 props.write_text(p, encoding="utf-8")
