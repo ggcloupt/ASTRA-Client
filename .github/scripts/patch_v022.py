@@ -54,7 +54,7 @@ g = g.replace('g.fill(0, 0, width, height, 0x99070010);',
               'g.fill(0, 0, width, height, 0xA0000000);')
 g = g.replace('g.fill(sideX, sideY, sideX + 112, panelY + panelH - 12, 0xAA0D0A14);',
               'g.fill(sideX, sideY, sideX + 112, panelY + panelH - 12, 0xFF0B0B11);')
-g = g.replace('"CLIENT  /  0.1.0"', '"CLIENT  /  0.2.3.1"')
+g = g.replace('"CLIENT  /  0.1.0"', '"CLIENT  /  0.2.3.2"')
 # Remove font shadows: keep vanilla font rendering, no extra shadow pass.
 g = g.replace(', PURPLE, true);', ', PURPLE, false);')
 g = g.replace(', MUTED, true);', ', MUTED, false);')
@@ -72,7 +72,7 @@ gui.write_text(g, encoding="utf-8")
 
 props = Path("gradle.properties")
 p = props.read_text(encoding="utf-8")
-p = p.replace("mod_version=0.2.0", "mod_version=0.2.3.1")
+p = p.replace("mod_version=0.2.0", "mod_version=0.2.3.2")
 props.write_text(p, encoding="utf-8")
 
 
@@ -84,6 +84,15 @@ m = m.replace("import net.minecraft.client.Minecraft;\n",
               "import net.minecraft.network.chat.Component;\n"
               "import net.minecraft.world.entity.LivingEntity;\n"
               "import net.minecraft.world.phys.EntityHitResult;\n")
+
+# Remember the player's original hotbar slot while Auto Weapon Switch selects a mace.
+field_anchor = '    private static boolean gammaCaptured;\\n'
+if field_anchor not in m:
+    raise SystemExit("Could not find ModuleManager field insertion point.")
+m = m.replace(field_anchor, field_anchor +
+              '    private static boolean maceSwapActive;\\n'
+              '    private static int maceOriginalSlot = -1;\\n'
+              '    private static int maceSelectedSlot = -1;\\n', 1)
 anchor = '        if (mc.player == null || mc.level == null || mc.gameMode == null) return;\n'
 if anchor not in m:
     raise SystemExit("Could not find client tick insertion point for PvP helpers.")
@@ -93,6 +102,18 @@ m = m.replace(anchor, anchor +
               '        }\n', 1)
 helper = r'''
     private static void tryAutoWeaponSwitch(Minecraft mc) {
+        // Restore only after the fall ends, and only if the player has not manually
+        // changed away from the mace slot in the meantime.
+        if (maceSwapActive && mc.player.fallDistance <= 0.1f) {
+            if (mc.player.getInventory().selected == maceSelectedSlot
+                    && maceOriginalSlot >= 0 && maceOriginalSlot < 9) {
+                mc.player.getInventory().selected = maceOriginalSlot;
+            }
+            maceSwapActive = false;
+            maceOriginalSlot = -1;
+            maceSelectedSlot = -1;
+        }
+
         boolean enabled = isEnabled("Auto Weapon Switch") || isEnabled("Shield Breaker");
         if (!enabled || !(mc.hitResult instanceof EntityHitResult hit)
                 || !(hit.getEntity() instanceof LivingEntity target)) return;
@@ -104,6 +125,11 @@ helper = r'''
                     Items.IRON_AXE, Items.STONE_AXE, Items.WOODEN_AXE);
         } else if (isEnabled("Auto Weapon Switch") && mc.player.fallDistance > 1.5f) {
             wanted = findHotbarItem(mc, Items.MACE);
+            if (wanted >= 0 && wanted != mc.player.getInventory().selected && !maceSwapActive) {
+                maceOriginalSlot = mc.player.getInventory().selected;
+                maceSelectedSlot = wanted;
+                maceSwapActive = true;
+            }
         }
         if (wanted >= 0) mc.player.getInventory().selected = wanted;
     }
