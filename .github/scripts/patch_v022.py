@@ -90,9 +90,9 @@ field_anchor = '    private static boolean gammaCaptured;\\n'
 if field_anchor not in m:
     raise SystemExit("Could not find ModuleManager field insertion point.")
 m = m.replace(field_anchor, field_anchor +
-              '    private static boolean maceSwapActive;\\n'
-              '    private static int maceOriginalSlot = -1;\\n'
-              '    private static int maceSelectedSlot = -1;\\n', 1)
+                            '    private static boolean maceSwapActive;\\n'
+                            '    private static int maceOriginalSlot = -1;\\n'
+                            '    private static int maceSelectedSlot = -1;\\n', 1)
 anchor = '        if (mc.player == null || mc.level == null || mc.gameMode == null) return;\n'
 if anchor not in m:
     raise SystemExit("Could not find client tick insertion point for PvP helpers.")
