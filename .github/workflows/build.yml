@@ -53,7 +53,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: ASTRA-Client-0.2.2.3
+          name: ASTRA-Client-0.2.2.4
           path: project/ASTRA-Client-0.2.0/build/libs/*.jar
           if-no-files-found: error
           retention-days: 30
