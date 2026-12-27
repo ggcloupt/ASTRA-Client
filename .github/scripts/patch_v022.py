@@ -86,7 +86,24 @@ m = m.replace("import net.minecraft.client.Minecraft;\n",
               "import net.minecraft.world.phys.EntityHitResult;\n")
 
 # Remember the player's original hotbar slot while Auto Weapon Switch selects a mace.
-field_anchor = '    private static boolean gammaCaptured;\\n'
+field_anchor = '    private static boolean gammaCaptured;\n'
+if field_anchor not in m:
+    # Insert state immediately after the class opening; this is independent of other fields.
+    class_anchor = "public final class ModuleManager {\n"
+    if class_anchor not in m:
+        class_anchor = "public class ModuleManager {\n"
+    if class_anchor not in m:
+        raise SystemExit("Could not find ModuleManager class declaration.")
+    m = m.replace(class_anchor, class_anchor +
+                  "    private static boolean maceSwapActive;\n"
+                  "    private static int maceOriginalSlot = -1;\n"
+                  "    private static int maceSelectedSlot = -1;\n", 1)
+else:
+    m = m.replace(field_anchor, field_anchor +
+                  "    private static boolean maceSwapActive;\n"
+                  "    private static int maceOriginalSlot = -1;\n"
+                  "    private static int maceSelectedSlot = -1;\n", 1)
+anchor = '    private static boolean gammaCaptured;\\n'
 if field_anchor not in m:
     raise SystemExit("Could not find ModuleManager field insertion point.")
 m = m.replace(field_anchor, field_anchor +
