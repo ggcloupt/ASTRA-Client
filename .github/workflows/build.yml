@@ -26,10 +26,19 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Extract project
+      - name: Extract project and fix Gradle repositories
         run: |
           unzip -q ASTRA-Client-0.2.0-source.zip -d project
           cd project/ASTRA-Client-0.2.0
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  gradlePluginPortal()
+                  maven { url = 'https://maven.neoforged.net/releases' }
+              }
+          }
+          rootProject.name = 'ASTRA'
+          EOF
           gradle build --no-daemon
 
       - name: Upload mod JAR
