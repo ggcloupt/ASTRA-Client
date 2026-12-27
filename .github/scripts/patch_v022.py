@@ -85,14 +85,25 @@ m = m.replace("import net.minecraft.client.Minecraft;\n",
               "import net.minecraft.world.entity.LivingEntity;\n"
               "import net.minecraft.world.phys.EntityHitResult;\n")
 
-# Remember the player's original hotbar slot while Auto Weapon Switch selects a mace.
-field_anchor = '        if (mc.player == null || mc.level == null || mc.gameMode == null) return;\n'
-if anchor not in m:
+# Track the original hotbar slot for a temporary mace selection.
+class_anchor = "public final class ModuleManager {\n"
+if class_anchor not in m:
+    class_anchor = "public class ModuleManager {\n"
+if class_anchor not in m:
+    raise SystemExit("Could not find ModuleManager class declaration.")
+if "private static boolean maceSwapActive;" not in m:
+    m = m.replace(class_anchor, class_anchor +
+                  "    private static boolean maceSwapActive;\n"
+                  "    private static int maceOriginalSlot = -1;\n"
+                  "    private static int maceSelectedSlot = -1;\n", 1)
+
+tick_anchor = '        if (mc.player == null || mc.level == null || mc.gameMode == null) return;\\n'
+if tick_anchor not in m:
     raise SystemExit("Could not find client tick insertion point for PvP helpers.")
-m = m.replace(anchor, anchor +
-              '        if (mc.screen == null && mc.player.containerMenu == mc.player.inventoryMenu) {\n'
-              '            tryAutoWeaponSwitch(mc);\n'
-              '        }\n', 1)
+m = m.replace(tick_anchor, tick_anchor +
+              '        if (mc.screen == null && mc.player.containerMenu == mc.player.inventoryMenu) {\\n'
+              '            tryAutoWeaponSwitch(mc);\\n'
+              '        }\\n', 1)
 helper = r'''
     private static void tryAutoWeaponSwitch(Minecraft mc) {
         // Restore only after the fall ends, and only if the player has not manually
