@@ -40,6 +40,12 @@ jobs:
           rootProject.name = 'ASTRA'
           EOF
           python3 ../../.github/scripts/patch_refill.py
+          echo "=== SOURCE FILE INVENTORY ==="
+          find src/main/java -type f -maxdepth 10 -print
+          echo "=== MODULE MANAGER SOURCE ==="
+          sed -n '1,280p' src/main/java/dev/astra/client/module/ModuleManager.java
+          echo "=== CLICK GUI SOURCE ==="
+          find src/main/java -iname '*ClickGui*' -type f -exec sh -c 'echo "--- $1"; sed -n "1,260p" "$1"' _ {} \;
           gradle build --no-daemon
 
       - name: Upload mod JAR
