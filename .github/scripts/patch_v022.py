@@ -54,7 +54,7 @@ g = g.replace('g.fill(0, 0, width, height, 0x99070010);',
               'g.fill(0, 0, width, height, 0xA0000000);')
 g = g.replace('g.fill(sideX, sideY, sideX + 112, panelY + panelH - 12, 0xAA0D0A14);',
               'g.fill(sideX, sideY, sideX + 112, panelY + panelH - 12, 0xFF0B0B11);')
-g = g.replace('"CLIENT  /  0.1.0"', '"CLIENT  /  0.2.2.2"')
+g = g.replace('"CLIENT  /  0.1.0"', '"CLIENT  /  0.2.3.1"')
 # Remove font shadows: keep vanilla font rendering, no extra shadow pass.
 g = g.replace(', PURPLE, true);', ', PURPLE, false);')
 g = g.replace(', MUTED, true);', ', MUTED, false);')
@@ -72,7 +72,7 @@ gui.write_text(g, encoding="utf-8")
 
 props = Path("gradle.properties")
 p = props.read_text(encoding="utf-8")
-p = p.replace("mod_version=0.2.0", "mod_version=0.2.2.2")
+p = p.replace("mod_version=0.2.0", "mod_version=0.2.3.1")
 props.write_text(p, encoding="utf-8")
 
 
