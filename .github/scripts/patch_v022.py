@@ -88,9 +88,9 @@ anchor = '        if (mc.player == null || mc.level == null || mc.gameMode == nu
 if anchor not in m:
     raise SystemExit("Could not find client tick insertion point for PvP helpers.")
 m = m.replace(anchor, anchor +
-              '        if (mc.screen == null && mc.player.containerMenu == mc.player.inventoryMenu) {\\n'
-              '            tryAutoWeaponSwitch(mc);\\n'
-              '        }\\n', 1)
+              '        if (mc.screen == null && mc.player.containerMenu == mc.player.inventoryMenu) {\n'
+              '            tryAutoWeaponSwitch(mc);\n'
+              '        }\n', 1)
 helper = r'''
     private static void tryAutoWeaponSwitch(Minecraft mc) {
         boolean enabled = isEnabled("Auto Weapon Switch") || isEnabled("Shield Breaker");
@@ -140,9 +140,9 @@ mod = mod.replace("package dev.astra.client.module;\n",
                   "package dev.astra.client.module;\n\n"
                   "import net.minecraft.client.Minecraft;\n")
 toggle_pattern = r"public\s+void\s+toggle\s*\(\s*\)\s*\{[^}]*\}"
-toggle_replacement = ("public void toggle() {\\n"
-                      "        this.enabled = !this.enabled;\\n"
-                      "        ModuleManager.notifyToggle(this);\\n"
+toggle_replacement = ("public void toggle() {\n"
+                      "        this.enabled = !this.enabled;\n"
+                      "        ModuleManager.notifyToggle(this);\n"
                       "    }")
 mod, count = re.subn(toggle_pattern, toggle_replacement, mod, count=1)
 if count != 1:
