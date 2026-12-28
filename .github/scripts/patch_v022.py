@@ -92,12 +92,11 @@ if class_anchor not in m:
 if class_anchor not in m:
     raise SystemExit("Could not find ModuleManager class declaration.")
 if "private static boolean maceSwapActive;" not in m:
-    m = m.replace(class_anchor, class_anchor +
-                  "    private static boolean maceSwapActive;\n"
-                  "    private static int maceOriginalSlot = -1;\n"
-                  "    private static int maceSelectedSlot = -1;\n"
-                  "    private static int maceRestoreDelayTicks = -1;\n", 1)
-
+    m = m.replace(class_anchor, class_anchor + """    private static boolean maceSwapActive;
+    private static int maceOriginalSlot = -1;
+    private static int maceSelectedSlot = -1;
+    private static int maceRestoreDelayTicks = -1;
+""", 1)
 tick_anchor = '        if (mc.player == null || mc.level == null || mc.gameMode == null) return;\n'
 if tick_anchor not in m:
     raise SystemExit("Could not find client tick insertion point for PvP helpers.")
