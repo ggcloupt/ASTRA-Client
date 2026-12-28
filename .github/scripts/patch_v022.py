@@ -100,27 +100,22 @@ if "private static boolean maceSwapActive;" not in m:
 tick_anchor = '        if (mc.player == null || mc.level == null || mc.gameMode == null) return;\n'
 if tick_anchor not in m:
     raise SystemExit("Could not find client tick insertion point for PvP helpers.")
-m = m.replace(tick_anchor, tick_anchor +
-              '        if (mc.screen == null && mc.player.containerMenu == mc.player.inventoryMenu) {\n'
-              '            tryAutoWeaponSwitch(mc);\n'
-              '        }\n', 1)
+m = m.replace(tick_anchor, tick_anchor + '        tryAutoWeaponSwitch(mc);\\n', 1)
 helper = r'''
     private static void tryAutoWeaponSwitch(Minecraft mc) {
         // Restore only after the fall ends, and only if the player has not manually
         // changed away from the mace slot in the meantime.
         if (maceSwapActive) {
-            // Do not override a manual hotbar change.
             if (mc.player.getInventory().selected != maceSelectedSlot) {
                 maceSwapActive = false;
                 maceOriginalSlot = -1;
                 maceSelectedSlot = -1;
                 maceRestoreDelayTicks = -1;
-            } else if (mc.player.fallDistance > 0.1f) {
+            } else if (!mc.player.onGround()) {
                 maceRestoreDelayTicks = -1;
             } else {
-                // Wait 10 client ticks (~500 ms) after landing before restoring.
                 if (maceRestoreDelayTicks < 0) maceRestoreDelayTicks = 10;
-                if (maceRestoreDelayTicks-- <= 0) {
+                if (--maceRestoreDelayTicks <= 0) {
                     if (maceOriginalSlot >= 0 && maceOriginalSlot < 9) {
                         mc.player.getInventory().selected = maceOriginalSlot;
                     }
@@ -130,6 +125,7 @@ helper = r'''
                     maceRestoreDelayTicks = -1;
                 }
             }
+            if (maceSwapActive) return;
         }
 
         boolean enabled = isEnabled("Auto Weapon Switch") || isEnabled("Shield Breaker");
