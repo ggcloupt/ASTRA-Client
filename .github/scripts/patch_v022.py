@@ -15,6 +15,7 @@ text = text.replace(
     '        add("Nametags", "Enhanced name labels (planned)", ModuleCategory.RENDER);\n',
     '        add("Nametags", "Enhanced name labels (planned)", ModuleCategory.RENDER);\n'
     '        add("Gamma", "Brightens the game while enabled", ModuleCategory.RENDER);\n'
+    '        add("Training Dummy", "Spawn a durable practice zombie (requires commands)", ModuleCategory.MISC);\n',
 )
 text = text.replace(
     '        if (mc.player == null || mc.level == null || mc.gameMode == null) return;\n',
@@ -100,7 +101,7 @@ if "private static boolean maceSwapActive;" not in m:
 tick_anchor = '        if (mc.player == null || mc.level == null || mc.gameMode == null) return;\n'
 if tick_anchor not in m:
     raise SystemExit("Could not find client tick insertion point for PvP helpers.")
-m = m.replace(tick_anchor, tick_anchor + '        tryAutoWeaponSwitch(mc);\\n', 1)
+m = m.replace(tick_anchor, tick_anchor + '        tryAutoWeaponSwitch(mc);\n', 1)
 helper = r'''
     private static void tryAutoWeaponSwitch(Minecraft mc) {
         // Restore only after the fall ends, and only if the player has not manually
@@ -162,9 +163,9 @@ helper = r'''
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.player.connection == null) return;
         if (enabled) {
-            mc.player.connection.sendCommand("summon minecraft:armor_stand ^ ^ ^2 {NoGravity:1b,ShowArms:1b,CustomName:'{\"text\":\"ASTRA Dummy\"}',CustomNameVisible:1b}");
+            mc.player.connection.sendCommand("summon minecraft:zombie ^ ^ ^2 {NoAI:1b,PersistenceRequired:1b,CustomName:'{\"text\":\"ASTRA Dummy\"}',CustomNameVisible:1b}");
         } else {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:armor_stand,name=\"ASTRA Dummy\",sort=nearest,limit=1]");
+            mc.player.connection.sendCommand("kill @e[type=minecraft:zombie,name=\"ASTRA Dummy\",sort=nearest,limit=1]");
         }
     }
 
