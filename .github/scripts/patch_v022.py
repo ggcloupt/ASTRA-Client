@@ -162,6 +162,16 @@ helper = r'''
         return -1;
     }
 
+    public static void toggleTrainingDummy(boolean enabled) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player.connection == null) return;
+        if (enabled) {
+            mc.player.connection.sendCommand("summon minecraft:armor_stand ^ ^ ^2 {NoGravity:1b,ShowArms:1b,CustomName:'{\"text\":\"ASTRA Dummy\"}',CustomNameVisible:1b}");
+        } else {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:armor_stand,name=\"ASTRA Dummy\",sort=nearest,limit=1]");
+        }
+    }
+
     public static void notifyToggle(Module module) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.gui == null) return;
@@ -187,6 +197,9 @@ toggle_pattern = r"public\s+void\s+toggle\s*\(\s*\)\s*\{[^}]*\}"
 toggle_replacement = ("public void toggle() {\n"
                       "        this.enabled = !this.enabled;\n"
                       "        ModuleManager.notifyToggle(this);\n"
+                      "        if (this.name().equals(\"Training Dummy\")) {\n"
+                      "            ModuleManager.toggleTrainingDummy(this.enabled());\n"
+                      "        }\n"
                       "    }")
 mod, count = re.subn(toggle_pattern, toggle_replacement, mod, count=1)
 if count != 1:
