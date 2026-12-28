@@ -163,7 +163,7 @@ helper = r'''
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.player.connection == null) return;
         if (enabled) {
-            mc.player.connection.sendCommand("summon minecraft:zombie ^ ^ ^2 {NoAI:1b,PersistenceRequired:1b,CustomName:'{\"text\":\"ASTRA Dummy\"}',CustomNameVisible:1b}");
+            mc.player.connection.sendCommand("summon minecraft:zombie ^ ^ ^2 {NoAI:1b,PersistenceRequired:1b,Health:100.0f,attributes:[{id:"minecraft:generic.max_health",base:100.0d}],CustomName:'{\"text\":\"ASTRA Dummy\"}',CustomNameVisible:1b}");
         } else {
             mc.player.connection.sendCommand("kill @e[type=minecraft:zombie,name=\"ASTRA Dummy\",sort=nearest,limit=1]");
         }
