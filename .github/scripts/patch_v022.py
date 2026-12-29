@@ -556,7 +556,7 @@ manager.write_text(m, encoding="utf-8")
 
 hud = root / "render/AstraHudRenderer.java"
 hud.parent.mkdir(parents=True, exist_ok=True)
-hud.write_text(r\'''package dev.astra.client.render;
+hud.write_text(r'''package dev.astra.client.render;
 
 import dev.astra.client.module.ModuleManager;
 import net.minecraft.client.Minecraft;
@@ -626,7 +626,7 @@ public final class AstraHudRenderer {
         g.drawCenteredString(mc.font, label, x + width / 2, y + 6, 0xFFFFFFFF);
     }
 }
-\''', encoding="utf-8")
+''', encoding="utf-8")
 
 props = Path("gradle.properties")
 pv = props.read_text(encoding="utf-8").replace("mod_version=0.2.3.3", "mod_version=0.2.3.4")
@@ -634,3 +634,101 @@ props.write_text(pv, encoding="utf-8")
 gui = root / "gui/ClickGuiScreen.java"
 gv = gui.read_text(encoding="utf-8").replace("0.2.3.3  /  CLIENT", "0.2.3.4  /  CLIENT")
 gui.write_text(gv, encoding="utf-8")
+
+
+# ASTRA Aim Assist: gentle client-side camera correction, players preferred over mobs.
+manager = root / "module/ModuleManager.java"
+m = manager.read_text(encoding="utf-8")
+if '        add("Aim Assist"' not in m:
+    m = m.replace(
+        '        add("Auto Weapon Switch", "Switches to axe/mace for combat situations", ModuleCategory.COMBAT);\\n',
+        '        add("Auto Weapon Switch", "Switches to axe/mace for combat situations", ModuleCategory.COMBAT);\\n'
+        '        add("Aim Assist", "Gentle aim correction; players prioritized over mobs", ModuleCategory.COMBAT);\\n'
+    )
+if 'add("Aim Assist"' not in m:
+    # Insert beside the other combat modules if source description differs.
+    marker = '        add("Shield Breaker",'
+    pos = m.find(marker)
+    if pos >= 0:
+        m = m[:pos] + '        add("Aim Assist", "Gentle aim correction; players prioritized over mobs", ModuleCategory.COMBAT);\\n' + m[pos:]
+if 'add("Aim Assist"' not in m:
+    raise SystemExit("Could not register Aim Assist module.")
+
+if 'tryAimAssist(mc);' not in m:
+    m = m.replace('        tryAutoWeaponSwitch(mc);\\n',
+                  '        tryAutoWeaponSwitch(mc);\\n        tryAimAssist(mc);\\n', 1)
+if 'tryAimAssist(mc);' not in m:
+    raise SystemExit("Could not add Aim Assist tick hook.")
+
+aim = r"""
+    private static void tryAimAssist(Minecraft mc) {
+        if (!isEnabled("Aim Assist") || mc.player == null || mc.level == null) return;
+        // Only assist while the user is actively attacking; never attacks automatically.
+        if (org.lwjgl.glfw.GLFW.glfwGetMouseButton(
+                mc.getWindow().getWindow(),
+                org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT)
+                != org.lwjgl.glfw.GLFW.GLFW_PRESS) return;
+
+        net.minecraft.world.entity.LivingEntity target = null;
+        double best = 6.0 * 6.0;
+
+        // Players are always considered first.
+        for (net.minecraft.world.entity.player.Player candidate :
+                mc.level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class,
+                        mc.player.getBoundingBox().inflate(6.0),
+                        p -> p != mc.player && p.isAlive() && !p.isSpectator())) {
+            double d = mc.player.distanceToSqr(candidate);
+            if (d < best && withinAimFov(mc, candidate, 35.0f)) {
+                target = candidate;
+                best = d;
+            }
+        }
+
+        // If no player is eligible, allow nearby hostile/passive mobs.
+        if (target == null) {
+            for (net.minecraft.world.entity.LivingEntity candidate :
+                    mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+                            mc.player.getBoundingBox().inflate(6.0),
+                            e -> e != mc.player && e.isAlive()
+                                    && !(e instanceof net.minecraft.world.entity.player.Player))) {
+                double d = mc.player.distanceToSqr(candidate);
+                if (d < best && withinAimFov(mc, candidate, 35.0f)) {
+                    target = candidate;
+                    best = d;
+                }
+            }
+        }
+        if (target == null) return;
+
+        net.minecraft.world.phys.Vec3 delta =
+                target.getEyePosition().subtract(mc.player.getEyePosition());
+        double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
+        float wantedYaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0);
+        float wantedPitch = (float) -Math.toDegrees(Math.atan2(delta.y, horizontal));
+        float yawDelta = net.minecraft.util.Mth.wrapDegrees(wantedYaw - mc.player.getYRot());
+        float pitchDelta = wantedPitch - mc.player.getXRot();
+
+        // Subtle interpolation, with a small per-tick cap to avoid snapping.
+        float speed = 0.18f;
+        mc.player.setYRot(mc.player.getYRot() + net.minecraft.util.Mth.clamp(yawDelta * speed, -7.0f, 7.0f));
+        mc.player.setXRot(net.minecraft.util.Mth.clamp(
+                mc.player.getXRot() + net.minecraft.util.Mth.clamp(pitchDelta * speed, -5.0f, 5.0f),
+                -90.0f, 90.0f));
+        mc.player.setYHeadRot(mc.player.getYRot());
+    }
+
+    private static boolean withinAimFov(Minecraft mc,
+            net.minecraft.world.entity.LivingEntity target, float maxAngle) {
+        net.minecraft.world.phys.Vec3 to = target.getEyePosition()
+                .subtract(mc.player.getEyePosition()).normalize();
+        double dot = mc.player.getLookAngle().dot(to);
+        return dot >= Math.cos(Math.toRadians(maxAngle));
+    }
+
+"""
+if 'private static void tryAimAssist(' not in m:
+    anchor = '    private static void tryAutoWeaponSwitch(Minecraft mc) {'
+    if anchor not in m:
+        raise SystemExit("Could not find helper insertion point for Aim Assist.")
+    m = m.replace(anchor, aim + anchor, 1)
+manager.write_text(m, encoding="utf-8")
