@@ -520,3 +520,12 @@ public final class AttackRangeRenderer {
     }
 }
 ''', encoding="utf-8")
+
+
+# Align the packaged and in-GUI version with this feature pass.
+props = Path("gradle.properties")
+pv = props.read_text(encoding="utf-8").replace("mod_version=0.2.3.2", "mod_version=0.2.3.3")
+props.write_text(pv, encoding="utf-8")
+gui = root / "gui/ClickGuiScreen.java"
+gv = gui.read_text(encoding="utf-8").replace("0.2.3.0  /  CLIENT", "0.2.3.3  /  CLIENT")
+gui.write_text(gv, encoding="utf-8")
