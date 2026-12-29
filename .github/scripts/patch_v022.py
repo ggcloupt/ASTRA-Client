@@ -389,7 +389,7 @@ public final class ClickGuiScreen extends Screen {
         return x >= left && x <= right && y >= top && y <= bottom;
     }
 }
-''', encoding="utf-8")
+""", encoding="utf-8")
 
 props = Path("gradle.properties")
 p = props.read_text(encoding="utf-8").replace("mod_version=0.2.2.2", "mod_version=0.2.3.0")
