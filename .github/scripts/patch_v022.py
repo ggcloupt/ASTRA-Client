@@ -627,3 +627,10 @@ public final class AstraHudRenderer {
     }
 }
 \''', encoding="utf-8")
+
+props = Path("gradle.properties")
+pv = props.read_text(encoding="utf-8").replace("mod_version=0.2.3.3", "mod_version=0.2.3.4")
+props.write_text(pv, encoding="utf-8")
+gui = root / "gui/ClickGuiScreen.java"
+gv = gui.read_text(encoding="utf-8").replace("0.2.3.3  /  CLIENT", "0.2.3.4  /  CLIENT")
+gui.write_text(gv, encoding="utf-8")
