@@ -394,3 +394,129 @@ public final class ClickGuiScreen extends Screen {
 props = Path("gradle.properties")
 p = props.read_text(encoding="utf-8").replace("mod_version=0.2.2.2", "mod_version=0.2.3.0")
 props.write_text(p, encoding="utf-8")
+
+
+# ASTRA 0.2.3 feature pass: Gamma 1000, Totem Counter and Attack Range Indicator.
+manager = root / "module/ModuleManager.java"
+m = manager.read_text(encoding="utf-8")
+m = m.replace(
+    '        add("Attack Indicator", "Attack readiness HUD (planned)", ModuleCategory.COMBAT);\\n',
+    '        add("Attack Indicator", "Attack range circle; green when a player is in range", ModuleCategory.COMBAT);\\n'
+    '        add("Totem Counter", "Shows the visible totem count", ModuleCategory.COMBAT);\\n'
+)
+m = m.replace(
+    '        add("Gamma", "Brightens the game while enabled", ModuleCategory.RENDER);\\n',
+    '        add("Gamma", "Brightens the game while enabled", ModuleCategory.RENDER);\\n'
+    '        add("Gamma 1000", "Extreme brightness test mode", ModuleCategory.RENDER);\\n'
+)
+m = m.replace(
+    '    private static boolean gammaCaptured;\\n',
+    '    private static boolean gammaCaptured;\\n'
+    '    private static int totemCounterCooldown;\\n'
+)
+m = m.replace(
+    '            if (isEnabled("Gamma")) {\\n',
+    '            if (isEnabled("Gamma") || isEnabled("Gamma 1000")) {\\n'
+)
+m = m.replace(
+    '                mc.options.gamma().set(1.0);\\n',
+    '                mc.options.gamma().set(isEnabled("Gamma 1000") ? 1000.0 : 1.0);\\n'
+)
+m = m.replace(
+    '        tryAutoWeaponSwitch(mc);\\n',
+    '        tryAutoWeaponSwitch(mc);\\n'
+    '        if (isEnabled("Totem Counter") && totemCounterCooldown-- <= 0) {\\n'
+    '            int totems = 0;\\n'
+    '            for (int slot = 0; slot < mc.player.getInventory().getContainerSize(); slot++) {\\n'
+    '                ItemStack stack = mc.player.getInventory().getItem(slot);\\n'
+    '                if (stack.is(Items.TOTEM_OF_UNDYING)) totems += stack.getCount();\\n'
+    '            }\\n'
+    '            if (mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {\\n'
+    '                totems += mc.player.getOffhandItem().getCount();\\n'
+    '            }\\n'
+    '            mc.gui.setOverlayMessage(Component.literal("ASTRA  |  Totems: " + totems), false);\\n'
+    '            totemCounterCooldown = 20;\\n'
+    '        } else if (!isEnabled("Totem Counter")) {\\n'
+    '            totemCounterCooldown = 0;\\n'
+    '        }\\n'
+)
+m = m.replace(
+    '    private static boolean isEnabled(String name) {\\n',
+    '    public static boolean isEnabled(String name) {\\n'
+)
+if 'add("Gamma 1000"' not in m or 'add("Totem Counter"' not in m or 'add("Attack Indicator"' not in m:
+    raise SystemExit("Could not register the new ASTRA modules.")
+if 'mc.options.gamma().set(isEnabled("Gamma 1000") ? 1000.0 : 1.0);' not in m:
+    raise SystemExit("Could not apply Gamma 1000 behavior.")
+manager.write_text(m, encoding="utf-8")
+
+renderer = root / "render/AttackRangeRenderer.java"
+renderer.parent.mkdir(parents=True, exist_ok=True)
+renderer.write_text(r'''package dev.astra.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+@EventBusSubscriber(modid = "astra", value = Dist.CLIENT)
+public final class AttackRangeRenderer {
+    private static final double RADIUS = 3.0;
+    private static final int SEGMENTS = 96;
+
+    private AttackRangeRenderer() {}
+
+    @SubscribeEvent
+    public static void onRenderLevel(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null
+                || !dev.astra.client.module.ModuleManager.isEnabled("Attack Indicator")) return;
+
+        boolean playerInRange = false;
+        for (Player other : mc.level.players()) {
+            if (other != mc.player && !other.isSpectator() && other.isAlive()
+                    && mc.player.distanceToSqr(other) <= RADIUS * RADIUS) {
+                playerInRange = true;
+                break;
+            }
+        }
+
+        PoseStack poseStack = event.getPoseStack();
+        Vec3 camera = event.getCamera().getPosition();
+        poseStack.pushPose();
+        poseStack.translate(-camera.x, -camera.y, -camera.z);
+
+        VertexConsumer lines = mc.renderBuffers().bufferSource().getBuffer(RenderType.lines());
+        PoseStack.Pose pose = poseStack.last();
+        double centerX = mc.player.getX();
+        double centerZ = mc.player.getZ();
+        double y = mc.player.getY() + 0.035;
+        float red = playerInRange ? 0.15f : 0.70f;
+        float green = playerInRange ? 1.0f : 0.35f;
+        float blue = playerInRange ? 0.20f : 0.95f;
+
+        for (int i = 0; i < SEGMENTS; i++) {
+            double a1 = Math.PI * 2.0 * i / SEGMENTS;
+            double a2 = Math.PI * 2.0 * (i + 1) / SEGMENTS;
+            float x1 = (float) (centerX + Math.cos(a1) * RADIUS);
+            float z1 = (float) (centerZ + Math.sin(a1) * RADIUS);
+            float x2 = (float) (centerX + Math.cos(a2) * RADIUS);
+            float z2 = (float) (centerZ + Math.sin(a2) * RADIUS);
+            lines.addVertex(pose, x1, (float) y, z1).setColor(red, green, blue, 0.95f)
+                    .setNormal(pose, 0.0f, 1.0f, 0.0f);
+            lines.addVertex(pose, x2, (float) y, z2).setColor(red, green, blue, 0.95f)
+                    .setNormal(pose, 0.0f, 1.0f, 0.0f);
+        }
+
+        mc.renderBuffers().bufferSource().endBatch(RenderType.lines());
+        poseStack.popPose();
+    }
+}
+''', encoding="utf-8")
