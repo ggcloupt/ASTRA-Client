@@ -529,3 +529,101 @@ props.write_text(pv, encoding="utf-8")
 gui = root / "gui/ClickGuiScreen.java"
 gv = gui.read_text(encoding="utf-8").replace("0.2.3.0  /  CLIENT", "0.2.3.3  /  CLIENT")
 gui.write_text(gv, encoding="utf-8")
+
+
+# ASTRA 0.2.3.4: add a compact Target HUD and live Keystrokes display.
+manager = root / "module/ModuleManager.java"
+m = manager.read_text(encoding="utf-8")
+m = m.replace(
+    '        add("Gamma 1000", "Extreme brightness test mode", ModuleCategory.RENDER);\\n',
+    '        add("Gamma 1000", "Extreme brightness test mode", ModuleCategory.RENDER);\\n'
+    '        add("Target HUD", "Shows the visible target health and armor", ModuleCategory.HUD);\\n'
+    '        add("Keystrokes", "Displays live movement and jump keys", ModuleCategory.HUD);\\n'
+)
+# The range indicator used a guessed fixed radius, not the held weapon/server reach.
+m = m.replace(
+    '        add("Attack Indicator", "Attack range circle; green when a player is in range", ModuleCategory.COMBAT);\\n',
+    ''
+)
+# Count the main inventory/hotbar once, then add offhand separately.
+m = m.replace(
+    '            for (int slot = 0; slot < mc.player.getInventory().getContainerSize(); slot++) {\\n',
+    '            for (int slot = 0; slot < 36; slot++) {\\n'
+)
+if 'add("Target HUD"' not in m or 'add("Keystrokes"' not in m:
+    raise SystemExit("Could not register Target HUD and Keystrokes.")
+manager.write_text(m, encoding="utf-8")
+
+hud = root / "render/AstraHudRenderer.java"
+hud.parent.mkdir(parents=True, exist_ok=True)
+hud.write_text(r\'''package dev.astra.client.render;
+
+import dev.astra.client.module.ModuleManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.EntityHitResult;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import org.lwjgl.glfw.GLFW;
+
+@EventBusSubscriber(modid = "astra", value = Dist.CLIENT)
+public final class AstraHudRenderer {
+    private AstraHudRenderer() {}
+
+    @SubscribeEvent
+    public static void onGui(RenderGuiEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        GuiGraphics g = event.getGuiGraphics();
+        int y = 8;
+
+        if (ModuleManager.isEnabled("Target HUD")
+                && mc.hitResult instanceof EntityHitResult hit
+                && hit.getEntity() instanceof LivingEntity target
+                && target.isAlive()) {
+            int x = 8;
+            int w = 132;
+            int h = 42;
+            g.fill(x, y, x + w, y + h, 0xD9101018);
+            g.fill(x, y, x + 2, y + h, 0xFFB36CFF);
+            String name = target.getName().getString();
+            if (name.length() > 18) name = name.substring(0, 18);
+            g.drawString(mc.font, name, x + 8, y + 6, 0xFFFFFFFF, false);
+            float health = Math.max(0.0f, target.getHealth());
+            float maxHealth = Math.max(1.0f, target.getMaxHealth());
+            g.drawString(mc.font, "HP: " + (int) health + "/" + (int) maxHealth,
+                    x + 8, y + 19, 0xFFFF7777, false);
+            g.drawString(mc.font, "Armor: " + target.getArmorValue(),
+                    x + 8, y + 30, 0xFFB8B8FF, false);
+            int barW = (int) (116.0f * Math.min(1.0f, health / maxHealth));
+            g.fill(x + 8, y + 39, x + 124, y + 41, 0xFF49333A);
+            g.fill(x + 8, y + 39, x + 8 + barW, y + 41, 0xFF55D477);
+            y += h + 6;
+        }
+
+        if (ModuleManager.isEnabled("Keystrokes")) {
+            long window = mc.getWindow().getWindow();
+            drawKey(g, mc, "W", GLFW.GLFW_KEY_W, 8, y, window);
+            drawKey(g, mc, "A", GLFW.GLFW_KEY_A, 8, y + 22, window);
+            drawKey(g, mc, "S", GLFW.GLFW_KEY_S, 30, y + 22, window);
+            drawKey(g, mc, "D", GLFW.GLFW_KEY_D, 52, y + 22, window);
+            drawKey(g, mc, "JUMP", GLFW.GLFW_KEY_SPACE, 8, y + 44, window, 66);
+        }
+    }
+
+    private static void drawKey(GuiGraphics g, Minecraft mc, String label,
+                                int key, int x, int y, long window) {
+        drawKey(g, mc, label, key, x, y, window, 20);
+    }
+
+    private static void drawKey(GuiGraphics g, Minecraft mc, String label,
+                                int key, int x, int y, long window, int width) {
+        boolean down = GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
+        g.fill(x, y, x + width, y + 20, down ? 0xFF6C3D91 : 0xD9101018);
+        g.drawCenteredString(mc.font, label, x + width / 2, y + 6, 0xFFFFFFFF);
+    }
+}
+\''', encoding="utf-8")
