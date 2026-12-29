@@ -665,7 +665,7 @@ if 'tryAimAssist(mc);' not in m:
 if 'tryAimAssist(mc);' not in m:
     raise SystemExit("Could not add Aim Assist tick hook.")
 
-aim = r"""
+aim = r'''
     private static void tryAimAssist(Minecraft mc) {
         if (!isEnabled("Aim Assist") || mc.player == null || mc.level == null) return;
         // Toggle is controlled by the module keybind; never attacks automatically.
@@ -726,7 +726,7 @@ aim = r"""
         return dot >= Math.cos(Math.toRadians(maxAngle));
     }
 
-"""
+'''
 if 'private static void tryAimAssist(' not in m:
     anchor = '    private static void tryAutoWeaponSwitch(Minecraft mc) {'
     if anchor not in m:
