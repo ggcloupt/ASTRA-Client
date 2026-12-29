@@ -655,8 +655,13 @@ if 'add("Aim Assist"' not in m:
     raise SystemExit("Could not register Aim Assist module.")
 
 if 'tryAimAssist(mc);' not in m:
-    m = m.replace('        tryAutoWeaponSwitch(mc);\\n',
-                  '        tryAutoWeaponSwitch(mc);\\n        tryAimAssist(mc);\\n', 1)
+    if 'tryAutoWeaponSwitch(mc);' in m:
+        m = m.replace('tryAutoWeaponSwitch(mc);',
+                      'tryAutoWeaponSwitch(mc);\\n        tryAimAssist(mc);', 1)
+    else:
+        tick_marker = '        if (mc.player == null || mc.level == null || mc.gameMode == null) return;'
+        if tick_marker in m:
+            m = m.replace(tick_marker, tick_marker + '\\n        tryAimAssist(mc);', 1)
 if 'tryAimAssist(mc);' not in m:
     raise SystemExit("Could not add Aim Assist tick hook.")
 
