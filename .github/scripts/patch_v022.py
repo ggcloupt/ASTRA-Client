@@ -389,7 +389,7 @@ public final class ClickGuiScreen extends Screen {
         return x >= left && x <= right && y >= top && y <= bottom;
     }
 }
-''', encoding="utf-8")
+""", encoding="utf-8")
 
 props = Path("gradle.properties")
 p = props.read_text(encoding="utf-8").replace("mod_version=0.2.2.2", "mod_version=0.2.3.0")
@@ -556,7 +556,7 @@ manager.write_text(m, encoding="utf-8")
 
 hud = root / "render/AstraHudRenderer.java"
 hud.parent.mkdir(parents=True, exist_ok=True)
-hud.write_text(r'''package dev.astra.client.render;
+hud.write_text("""package dev.astra.client.render;
 
 import dev.astra.client.module.ModuleManager;
 import net.minecraft.client.Minecraft;
