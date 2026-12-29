@@ -452,7 +452,7 @@ manager.write_text(m, encoding="utf-8")
 
 renderer = root / "render/AttackRangeRenderer.java"
 renderer.parent.mkdir(parents=True, exist_ok=True)
-renderer.write_text(r'''package dev.astra.client.render;
+renderer.write_text(r"""package dev.astra.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -519,7 +519,7 @@ public final class AttackRangeRenderer {
         poseStack.popPose();
     }
 }
-''', encoding="utf-8")
+""", encoding="utf-8")
 
 
 # Align the packaged and in-GUI version with this feature pass.
@@ -663,11 +663,7 @@ if 'tryAimAssist(mc);' not in m:
 aim = r"""
     private static void tryAimAssist(Minecraft mc) {
         if (!isEnabled("Aim Assist") || mc.player == null || mc.level == null) return;
-        // Only assist while the user is actively attacking; never attacks automatically.
-        if (org.lwjgl.glfw.GLFW.glfwGetMouseButton(
-                mc.getWindow().getWindow(),
-                org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT)
-                != org.lwjgl.glfw.GLFW.GLFW_PRESS) return;
+        // Toggle is controlled by the module keybind; never attacks automatically.
 
         net.minecraft.world.entity.LivingEntity target = null;
         double best = 6.0 * 6.0;
