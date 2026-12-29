@@ -400,49 +400,49 @@ props.write_text(p, encoding="utf-8")
 manager = root / "module/ModuleManager.java"
 m = manager.read_text(encoding="utf-8")
 m = m.replace(
-    '        add("Attack Indicator", "Attack readiness HUD (planned)", ModuleCategory.COMBAT);\\n',
-    '        add("Attack Indicator", "Attack range circle; green when a player is in range", ModuleCategory.COMBAT);\\n'
-    '        add("Totem Counter", "Shows the visible totem count", ModuleCategory.COMBAT);\\n'
+    '        add("Attack Indicator", "Attack readiness HUD (planned)", ModuleCategory.COMBAT);\n',
+    '        add("Attack Indicator", "Attack range circle; green when a player is in range", ModuleCategory.COMBAT);\n'
+    '        add("Totem Counter", "Shows the visible totem count", ModuleCategory.COMBAT);\n'
 )
 m = m.replace(
-    '        add("Gamma", "Brightens the game while enabled", ModuleCategory.RENDER);\\n',
-    '        add("Gamma", "Brightens the game while enabled", ModuleCategory.RENDER);\\n'
-    '        add("Gamma 1000", "Extreme brightness test mode", ModuleCategory.RENDER);\\n'
+    '        add("Gamma", "Brightens the game while enabled", ModuleCategory.RENDER);\n',
+    '        add("Gamma", "Brightens the game while enabled", ModuleCategory.RENDER);\n'
+    '        add("Gamma 1000", "Extreme brightness test mode", ModuleCategory.RENDER);\n'
 )
 m = m.replace(
-    '    private static boolean gammaCaptured;\\n',
-    '    private static boolean gammaCaptured;\\n'
-    '    private static int totemCounterCooldown;\\n'
+    '    private static boolean gammaCaptured;\n',
+    '    private static boolean gammaCaptured;\n'
+    '    private static int totemCounterCooldown;\n'
 )
 m = m.replace(
-    '            if (isEnabled("Gamma")) {\\n',
-    '            if (isEnabled("Gamma") || isEnabled("Gamma 1000")) {\\n'
+    '            if (isEnabled("Gamma")) {\n',
+    '            if (isEnabled("Gamma") || isEnabled("Gamma 1000")) {\n'
 )
 m = m.replace(
-    '                mc.options.gamma().set(1.0);\\n',
-    '                mc.options.gamma().set(isEnabled("Gamma 1000") ? 1000.0 : 1.0);\\n'
+    '                mc.options.gamma().set(1.0);\n',
+    '                mc.options.gamma().set(isEnabled("Gamma 1000") ? 1000.0 : 1.0);\n'
 )
 m = m.replace(
-    '        tryAutoWeaponSwitch(mc);\\n',
-    '        tryAutoWeaponSwitch(mc);\\n'
-    '        if (isEnabled("Totem Counter") && totemCounterCooldown-- <= 0) {\\n'
-    '            int totems = 0;\\n'
-    '            for (int slot = 0; slot < mc.player.getInventory().getContainerSize(); slot++) {\\n'
-    '                ItemStack stack = mc.player.getInventory().getItem(slot);\\n'
-    '                if (stack.is(Items.TOTEM_OF_UNDYING)) totems += stack.getCount();\\n'
-    '            }\\n'
-    '            if (mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {\\n'
-    '                totems += mc.player.getOffhandItem().getCount();\\n'
-    '            }\\n'
-    '            mc.gui.setOverlayMessage(Component.literal("ASTRA  |  Totems: " + totems), false);\\n'
-    '            totemCounterCooldown = 20;\\n'
-    '        } else if (!isEnabled("Totem Counter")) {\\n'
-    '            totemCounterCooldown = 0;\\n'
-    '        }\\n'
+    '        tryAutoWeaponSwitch(mc);\n',
+    '        tryAutoWeaponSwitch(mc);\n'
+    '        if (isEnabled("Totem Counter") && totemCounterCooldown-- <= 0) {\n'
+    '            int totems = 0;\n'
+    '            for (int slot = 0; slot < mc.player.getInventory().getContainerSize(); slot++) {\n'
+    '                ItemStack stack = mc.player.getInventory().getItem(slot);\n'
+    '                if (stack.is(Items.TOTEM_OF_UNDYING)) totems += stack.getCount();\n'
+    '            }\n'
+    '            if (mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {\n'
+    '                totems += mc.player.getOffhandItem().getCount();\n'
+    '            }\n'
+    '            mc.gui.setOverlayMessage(Component.literal("ASTRA  |  Totems: " + totems), false);\n'
+    '            totemCounterCooldown = 20;\n'
+    '        } else if (!isEnabled("Totem Counter")) {\n'
+    '            totemCounterCooldown = 0;\n'
+    '        }\n'
 )
 m = m.replace(
-    '    private static boolean isEnabled(String name) {\\n',
-    '    public static boolean isEnabled(String name) {\\n'
+    '    private static boolean isEnabled(String name) {\n',
+    '    public static boolean isEnabled(String name) {\n'
 )
 if 'add("Gamma 1000"' not in m or 'add("Totem Counter"' not in m or 'add("Attack Indicator"' not in m:
     raise SystemExit("Could not register the new ASTRA modules.")
